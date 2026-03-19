@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDF Reader • Shikshasarathi</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config={darkMode:'class',theme:{extend:{
+      fontFamily:{display:['"Playfair Display"','serif'],sans:['Poppins','system-ui','sans-serif']},
+      colors:{brand:'#111827',accent:'#0077ff',navy:'#0a1a2f'},
+      boxShadow:{neon:"0 0 0 4px rgba(0,119,255,.12), 0 10px 30px rgba(0,0,0,.25)"}
+    }}}
+  </script>
+
+  <!-- Early theme -->
+  <script>(()=>{try{const s=localStorage.getItem('theme');const p=matchMedia('(prefers-color-scheme: dark)').matches;
+    if(s==='dark'||(!s&&p)){document.documentElement.classList.add('dark');localStorage.setItem('theme','dark')}
+    else if(s==='light'){document.documentElement.classList.remove('dark')}else{localStorage.setItem('theme','light')}}catch(e){}})();</script>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet"/>
+
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
+  </script>
+
+  <style>
+    .glass{backdrop-filter:blur(12px);background:rgba(255,255,255,.7)}
+    .dark .glass{background:rgba(17,24,39,.7)}
+    .line{cursor:pointer}
+    .line.active{background:rgba(0,119,255,.14)}
+    .line:hover{background:rgba(0,0,0,.05)}
+    .dark .line:hover{background:rgba(255,255,255,.06)}
+
+    /* Deep navy dropdowns */
+    select#voiceSel, select#rateSel, select#translateSel { 
+      background-color:white !important; 
+      color:black !important; 
+    }
+  </style>
+</head>
+<body class="bg-[#f5f6fa] text-brand dark:bg-[#0b0e14] dark:text-white font-sans">
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-50 bg-white/80 dark:bg-[#0b0e14]/70 backdrop-blur border-b border-black/5 dark:border-white/10">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="index.html" class="font-display tracking-[0.2em] text-xl">SHIKSHASARATHI</a>
+      <nav class="hidden md:block">
+        <ul class="flex items-center gap-6 text-sm font-medium">
+          <li><a href="stt.html" class="hover:text-accent">STT</a></li>
+          <li><a href="tts.html" class="hover:text-accent">TTS</a></li>
+          <li><a href="http://127.0.0.1:5001" class="hover:text-accent">Sign Language</a></li>
+          <li><a href="voicebot.html" class="hover:text-accent">AI Voicebot</a></li>
+          <li><a href="contents.html" class="text-accent">Contents</a></li>
+        </ul>
+      </nav>
+      <div class="flex items-center gap-3">
+        <a href="login.html" class="px-4 py-2 rounded-full border border-accent text-accent text-sm hover:bg-accent hover:text-white transition">Log In</a>
+        <a href="register.html" class="px-4 py-2 rounded-full bg-accent text-white text-sm hover:opacity-90 transition">Sign Up</a>
+        <button id="themeToggle" class="ml-2 w-9 h-9 rounded-full border border-black/10 dark:border-white/20 grid place-items-center text-sm">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="max-w-7xl mx-auto px-6 py-10 grid lg:grid-cols-[1.1fr_0.9fr] gap-6">
+    <!-- PDF viewport -->
+    <section class="glass rounded-2xl p-4 border border-black/5 dark:border-white/10">
+      <div class="flex items-start justify-between gap-4 mb-3">
+        <div>
+          <h1 id="docTitle" class="font-display text-2xl leading-tight">PDF</h1>
+          <p id="docMeta" class="text-sm text-black/60 dark:text-white/60">Open a PDF and enable TTS</p>
+        </div>
+        <div>
+          <label class="px-3 py-2 rounded-lg border text-sm cursor-pointer">
+            Load PDF <input id="fileInput" type="file" accept="application/pdf" class="hidden">
+          </label>
+        </div>
+      </div>
+      <div id="pdfView" class="space-y-6"></div>
+    </section>
+
+    <!-- Transcript + TTS -->
+    <section class="glass rounded-2xl p-4 border border-black/5 dark:border-white/10 flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-semibold">Text Lines (click any line to jump)</div>
+        <label class="text-xs flex items-center gap-2">
+          Auto-scroll <input id="autoScroll" type="checkbox" checked>
+        </label>
+      </div>
+
+      <!-- Controls -->
+      <div class="rounded-xl border p-3 mb-3 grid gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btnPlay" class="px-3 py-2 rounded-lg bg-accent text-white text-sm">Play</button>
+          <button id="btnPause" class="px-3 py-2 rounded-lg border text-sm">Pause</button>
+          <button id="btnStop" class="px-3 py-2 rounded-lg border text-sm">Stop</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="voiceSel" class="px-3 py-2 rounded-lg border"></select>
+          <select id="rateSel" class="px-3 py-2 rounded-lg border">
+            <option value="0.9">Speed: 0.9x</option>
+            <option value="1" selected>Speed: 1.0x</option>
+            <option value="1.25">Speed: 1.25x</option>
+            <option value="1.5">Speed: 1.5x</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnSaveTranscript" class="px-3 py-2 rounded-lg border text-sm">💾 Save Transcript</button>
+          <select id="translateSel" class="px-3 py-2 rounded-lg border text-sm">
+            <option value="">Translate to...</option>
+            <option value="hi">Hindi</option>
+            <option value="bn">Bengali</option>
+            <option value="bho">Bhojpuri</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="linesWrap" class="flex-1 overflow-auto rounded-lg border max-h-[70vh] p-2"></div>
+    </section>
+  </main>
+
+  <footer class="border-t border-black/5 dark:border-white/10 bg-white/60 dark:bg-[#0b0e14]/60 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-6 py-6 text-center text-sm text-black/60 dark:text-white/60">© 2025 Shikshasarathi</div>
+  </footer>
+
+  <script>
+    document.getElementById('themeToggle').onclick=()=>{const h=document.documentElement;const d=h.classList.toggle('dark');localStorage.setItem('theme',d?'dark':'light')};
+
+    const pdfView=document.getElementById('pdfView');
+    const linesWrap=document.getElementById('linesWrap');
+    const fileInput=document.getElementById('fileInput');
+    let PDF_DOC=null, ALL_LINES=[], CURRENT_IDX=0;
+
+    function byYMerge(items){const rows={};for(const it of items){const y=Math.round(it.transform[5]/2)*2;if(!rows[y])rows[y]=[];rows[y].push(it);} 
+      const lines=Object.entries(rows).map(([y,arr])=>{arr.sort((a,b)=>a.transform[4]-b.transform[4]);const txt=arr.map(t=>t.str).join(' ').trim();return {y,text:txt};})
+      .filter(l=>l.text);lines.sort((a,b)=>b.y-a.y);return lines;}
+
+    async function loadPDF(file){
+      pdfView.innerHTML = '';
+      linesWrap.innerHTML = '';
+      ALL_LINES = [];
+      CURRENT_IDX = 0;
+
+      if (!file) return;
+      const arr = await file.arrayBuffer();
+      PDF_DOC = await pdfjsLib.getDocument({ data: arr }).promise;
+
+      for (let p = 1; p <= PDF_DOC.numPages; p++) {
+        const page = await PDF_DOC.getPage(p);
+
+        // ---- Render page on canvas ----
+        const viewport = page.getViewport({ scale: 1.2 });
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "mb-6 border rounded-lg overflow-hidden shadow";
+        wrapper.appendChild(canvas);
+        pdfView.appendChild(wrapper);
+
+        // ---- Extract text content for TTS ----
+        const tc = await page.getTextContent();
+        const lines = byYMerge(tc.items);
+        lines.forEach(ln => ALL_LINES.push({ page: p, text: ln.text }));
+      }
+
+      // ---- Fill transcript ----
+      ALL_LINES.forEach((l, i) => {
+        const row = document.createElement("div");
+        row.className = "line px-2 py-1";
+        row.dataset.idx = i;
+        row.textContent = `P${l.page}: ${l.text}`;
+        row.onclick = () => {
+          CURRENT_IDX = i;
+          speakFromCurrent();
+        };
+        linesWrap.appendChild(row);
+      });
+    }
+
+    // ---- File Input ----
+    if(fileInput){
+      fileInput.onchange=(e)=>{if(e.target.files.length)loadPDF(e.target.files[0]);};
+    }
+
+    // ---- TTS ----
+    let voices=[];const voiceSel=document.getElementById('voiceSel'),rateSel=document.getElementById('rateSel');
+    function populateVoices(){voices=speechSynthesis.getVoices();voiceSel.innerHTML='';voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=`${v.name} (${v.lang})`;voiceSel.appendChild(o);});}
+    populateVoices();speechSynthesis.onvoiceschanged=populateVoices;
+
+    function speakLine(i){if(i<0||i>=ALL_LINES.length)return;const u=new SpeechSynthesisUtterance(ALL_LINES[i].text);const v=voices.find(v=>v.name===voiceSel.value);if(v)u.voice=v;u.rate=parseFloat(rateSel.value);speechSynthesis.speak(u);}
+    function speakFromCurrent(){speechSynthesis.cancel();speakLine(CURRENT_IDX);}
+
+    btnPlay.onclick=()=>speakFromCurrent();
+    btnPause.onclick=()=>speechSynthesis.pause();
+    btnStop.onclick=()=>speechSynthesis.cancel();
+
+    btnSaveTranscript.onclick=()=>{const txt=ALL_LINES.map(l=>`P${l.page}: ${l.text}`).join("\n");const blob=new Blob([txt],{type:'text/plain'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='transcript.txt';a.click();};
+
+    translateSel.onchange=()=>{const lang=translateSel.value;if(!lang)return;alert(`Would translate transcript to ${lang} via API`);};
+  </script>
+</body>
+</html>

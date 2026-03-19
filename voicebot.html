@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Voicebot • Shikshasarathi</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Playfair Display"', 'serif'],
+            sans: ['Poppins', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            brand: '#111827',
+            accent: '#0077ff',
+          },
+          boxShadow: {
+            neon: "0 0 0 4px rgba(0,119,255,.12), 0 10px 30px rgba(0,0,0,.25)"
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Dark mode default -->
+  <script>
+    (() => {
+      try {
+        const s = localStorage.getItem('theme');
+        const p = matchMedia('(prefers-color-scheme: dark)').matches;
+        if (s === 'dark' || (!s && p)) {
+          document.documentElement.classList.add('dark');
+          localStorage.setItem('theme', 'dark');
+        } else if (s === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          localStorage.setItem('theme', 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    .glass {
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, .7);
+    }
+    .dark .glass {
+      background: rgba(17, 24, 39, .7);
+    }
+  </style>
+</head>
+<body class="bg-[#f5f6fa] text-brand dark:bg-[#0b0e14] dark:text-white font-sans">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-50 bg-white/80 dark:bg-[#0b0e14]/70 backdrop-blur border-b border-black/5 dark:border-white/10">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="index.html" class="font-display tracking-[0.2em] text-xl">SHIKSHASARATHI</a>
+      <nav class="hidden md:block">
+        <ul class="flex items-center gap-6 text-sm font-medium">
+          <li><a href="stt.html" class="hover:text-accent">STT</a></li>
+          <li><a href="tts.html" class="hover:text-accent">TTS</a></li>
+          <li><a href="http://127.0.0.1:5001" class="hover:text-accent">Sign Language</a></li>
+          <li><a href="voicebot.html" class="text-accent">AI Voicebot</a></li>
+          <li><a href="contents.html" class="hover:text-accent">Contents</a></li>
+          <li><a href="pdf.html" class="hover:text-accent">Pdf-Reader</a></li>
+        </ul>
+      </nav>
+      <div class="flex items-center gap-3">
+        <a href="login.html" class="px-4 py-2 rounded-full border border-accent text-accent text-sm hover:bg-accent hover:text-white transition">Log In</a>
+        <a href="register.html" class="px-4 py-2 rounded-full bg-accent text-white text-sm hover:opacity-90 transition">Sign Up</a>
+        <button id="themeToggle" class="ml-2 w-9 h-9 rounded-full border border-black/10 dark:border-white/20 grid place-items-center text-sm">🌓</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-6 py-10">
+    <h1 class="font-display text-3xl md:text-4xl mb-6">AI Voicebot</h1>
+    <section class="glass rounded-2xl p-6 shadow-2xl border border-black/5 dark:border-white/10">
+      <p class="text-black/70 dark:text-white/70 mb-4">
+        Open the floating assistant and try quick STT/TTS actions. Replace the stubs with your backend call.
+      </p>
+    </section>
+  </main>
+
+  <!-- Floating Alexa-like VoiceBot Button -->
+  <!-- Floating VoiceBot Button (Bottom Right) -->
+<!-- Floating VoiceBot Button -->
+<div id="voicebot-btn" 
+     style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; width: 90px; height: 90px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); cursor: pointer;">
+  
+  <!-- Video Background -->
+  <video autoplay loop muted playsinline 
+         style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+    <source src="assets/voicebot.mp4" type="video/mp4" />
+  </video>
+  
+  <!-- Center Text -->
+  <span style="position: relative; z-index: 10;">VoiceBot</span>
+</div>
+
+
+<!-- Chat Section -->
+<section id="chat-section" 
+         style="display: none; margin: 40px auto; max-width: 700px; background: #1e1e2f; color: white; border-radius: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.6); min-height: 500px; display: flex; flex-direction: column; position: relative;">
+
+  <!-- Header -->
+  <div style="padding: 16px; background: #2a2a40; border-radius: 16px 16px 0 0; font-weight: bold;">
+    VoiceBot Assistant
+  </div>
+
+  <!-- Chat Messages -->
+  <div id="chat-messages" style="flex: 1; padding: 16px; overflow-y: auto;"></div>
+
+  <!-- Floating Input Bar -->
+  <div id="chat-input-bar" 
+     style="position: fixed; 
+            bottom: 80px;   /* ⬅ lifted above footer */
+            left: 50%; 
+            transform: translateX(-50%); 
+            width: 90%; 
+            max-width: 650px; 
+            background: #2a2a40; 
+            border-radius: 50px; 
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5); 
+            display: flex; 
+            align-items: center; 
+            padding: 10px 16px; 
+            gap: 10px; 
+            animation: floatUp 0.3s ease-in-out;">
+<!-- </div> -->
+
+    <input id="chat-input" type="text" placeholder="Type a message..." 
+           style="flex: 1; padding: 10px 16px; border-radius: 30px; border: none; outline: none; background: #1e1e2f; color: white;">
+
+    <!-- 🎤 Mic Button -->
+    <button id="mic-btn" 
+            style="padding: 12px; background: #ff4a4a; color: white; border: none; border-radius: 50%; cursor: pointer; font-size: 18px; transition: transform 0.2s;">
+      🎤
+    </button>
+
+    <!-- Send Button -->
+    <button onclick="sendMessage()" 
+            style="padding: 10px 18px; background: #4a4aff; color: white; border: none; border-radius: 30px; cursor: pointer; font-weight: bold; transition: background 0.3s;">
+      Send
+    </button>
+  </div>
+
+  
+</section>
+
+<style>
+@keyframes floatUp {
+  from { transform: translateY(50px) translateX(-50%); opacity: 0; }
+  to { transform: translateY(0) translateX(-50%); opacity: 1; }
+}
+
+#mic-btn:hover {
+  transform: scale(1.1);
+}
+
+button:hover {
+  opacity: 0.9;
+}
+</style>
+
+
+
+<script>
+  const voiceBtn = document.getElementById("voicebot-btn");
+  const chatSection = document.getElementById("chat-section");
+  const chatMessages = document.getElementById("chat-messages");
+  const chatInput = document.getElementById("chat-input");
+  const micBtn = document.getElementById("mic-btn");
+
+  let recognition;
+
+  // ✅ Setup Speech Recognition (once, not inside sendMessage)
+  if ("webkitSpeechRecognition" in window) {
+    recognition = new webkitSpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+      const transcript = event.results[0][0].transcript;
+      chatInput.value = transcript;
+      sendMessage();
+    };
+
+    recognition.onerror = function(event) {
+      botSpeak("Sorry, I couldn't hear you. Try again.");
+      console.error("Speech recognition error:", event);
+    };
+  }
+
+  // ✅ Mic button click
+  micBtn.addEventListener("click", () => {
+    if (!recognition) {
+      alert("Speech recognition not supported in this browser.");
+      return;
+    }
+    recognition.start();
+    botSpeak("Listening... 🎙️");
+  });
+
+  // ✅ Bot Speak Function
+  function botSpeak(text) {
+    let botMsg = document.createElement("div");
+    botMsg.style.cssText = "margin-bottom: 10px; background: #3a3a55; padding: 10px; border-radius: 12px; max-width: 75%;";
+    botMsg.innerText = text;
+    chatMessages.appendChild(botMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    let msg = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(msg);
+  }
+
+  // ✅ Open Chat
+  voiceBtn.addEventListener("click", () => {
+    chatSection.style.display = "flex";
+    if (chatMessages.innerHTML.trim() === "") {
+      botSpeak("Hi, I am your Voice bot assistance, how can I help you?");
+    }
+  });
+
+  // ✅ Send user message
+  function sendMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    let userMsg = document.createElement("div");
+    userMsg.style.cssText = "margin-bottom: 10px; background: #4a4aff; padding: 10px; border-radius: 12px; max-width: 75%; margin-left: auto;";
+    userMsg.innerText = text;
+    chatMessages.appendChild(userMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    chatInput.value = "";
+
+    fetch("http://127.0.0.1:5000/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    })
+    .then(res => res.json())
+    .then(data => {
+      botSpeak(data.reply);
+    })
+    .catch(err => {
+      botSpeak("Error connecting to server.");
+      console.error(err);
+    });
+  }
+
+  // ✅ Press Enter to send
+  chatInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+</script>
+
+
+  <!-- Footer -->
+  <footer class="border-t border-black/5 dark:border-white/10 bg-white/60 dark:bg-[#0b0e14]/60 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-6 py-8 text-center text-sm text-black/60 dark:text-white/60">
+      © 2025 Shikshasarathi
+    </div>
+  </footer>
+
+  <!-- Theme Toggle -->
+  <script>
+    document.getElementById('themeToggle').onclick = () => {
+      const h = document.documentElement;
+      const d = h.classList.toggle('dark');
+      localStorage.setItem('theme', d ? 'dark' : 'light');
+    };
+  </script>
+</body>
+</html>
